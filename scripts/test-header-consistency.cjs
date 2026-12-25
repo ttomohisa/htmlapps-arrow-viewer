@@ -71,6 +71,13 @@ for (const artifact of artifactPaths.length ? artifactPaths : [path.join(root, '
   });
   test(`${artifact}: synchronized three-part version`,()=>{
     assert.match(config.version,/^\d+\.\d+\.\d+$/);
-    assert.match(html,new RegExp('class="'+'version-badge'+'"[^>]*>v'+config.version.replace(/\./g,'\\.')+'<'));
+ {
+    const expected = /(?:^|[\\/])src[\\/]/.test(artifact) ? '<!--BK:VERSION-->' : config.version;
+    assert.doesNotMatch(html, /<[^>]*\b(?:class="version(?:-badge)?"|id="versionBadge")/);
+    const footer = html.match(/<footer\b[^>]*data-bk-footer[\s\S]*?<\/footer>/)[0];
+    const about = html.match(/<details [^>]*data-bk-about[^>]*>[\s\S]*?<dd[^>]*>([^<]*(?:<!--BK:VERSION-->)?[^<]*)<\/dd>/);
+    assert.ok(footer.includes('v' + expected));
+    assert.equal(about[1].replace(/^v/, ''), expected);
+  }
   });
 }

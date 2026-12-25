@@ -2,7 +2,7 @@
 
 ## Final Help version information
 
-- Move only the lower informational footer version to the end of Help. Preserve the existing 620px phone hiding for that version, the header version, and the footer name and local-processing wording. No parser, data, export, dependency, or version changes.
+- Share one version between the desktop footer and About this app. Keep the local-processing wording and the data and export behavior unchanged.
 
 Version: v1.0.3
 
@@ -83,10 +83,18 @@ Runtime network access is blocked by CSP (`connect-src 'none'`). Selected files 
 
 - Use EN in Japanese UI and JA in English UI, with localized target-language accessible names and titles.
 - Preserve 完全ローカル処理 / Fully local processing and localized Help labels/titles.
-- Header versions use vMAJOR.MINOR.PATCH; existing responsive visibility is unchanged.
+- Show the current version from `app.config.json` as `vMAJOR.MINOR.PATCH` in the desktop footer. Keep it available in Help at every width.
 
 ## Dialog layout acceptance
 
 - Help, Cell Inspector, and visible-column dialogs use a bounded viewport height with a fixed header and independently scrolling body.
 - Narrow screens retain the safe-area-aware bottom sheet; the body fits below the header without a second outer scrollbar.
 - Background scrolling is locked while a modal is open. Native Close, Escape, backdrop dismissal, and focus behavior remain intact.
+
+## Offline application information
+
+- Keep the app title, language switch and Help in the header. Use the desktop footer for the version, the app license and the configured GitHub link. At 820 CSS pixels or less hide the informational footer, preserving controls and operational notices.
+- Finish Help with a collapsed **アプリ情報 / About this app** section. Show the same release version, a UTC build timestamp and the original license. Keep the source address readable offline. A repository link opens only at the user's request.
+- Copy only the public app name, version, build time, variant and source revision when available. If clipboard access fails, offer the same text for manual copying. Never read the clipboard or include file paths or user input in this operation.
+- Test both languages with a keyboard, a narrow viewport and a clean offline browser. Verify the last line of the license is reachable, Escape closes Help and keyboard focus returns to the trigger.
+- Keep `src/app-info.json` aligned with `LICENSE`, the repository configuration and the actual distributed components. The builder reads these files locally through `scripts/expand-app-info.ps1`. Review the original attribution, license, notice, applicable source and distribution terms before changing a component or its recorded digest. Bundled text hashes use UTF-8 without BOM, trimmed and with LF line endings.
