@@ -102,3 +102,7 @@ Runtime network access is blocked by CSP (`connect-src 'none'`). Selected files 
 ## v1.0.4 — Interaction requirements
 
 Use one keyboard stop for the file picker and one for the data area. Move between cells with the arrow keys, Home or End, open details with Enter, and leave the table with Tab.
+
+## v1.0.5 — Interaction requirements
+
+Use Tab to reach the file name and its close button separately. Focus stays in the file list when you switch files or close one of several files. You can also focus the file details table and scroll with the arrow keys.
