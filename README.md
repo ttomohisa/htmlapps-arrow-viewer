@@ -1,7 +1,5 @@
 # Arrow Viewer
 
-The header uses EN / JA language targets with localized accessible names and Help titles; the version follows vMAJOR.MINOR.PATCH. The local-processing badge remains 完全ローカル処理 / Fully local processing.
-
 [![GitHub Pages](https://github.com/ttomohisa/htmlapps-arrow-viewer/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/ttomohisa/htmlapps-arrow-viewer/actions/workflows/deploy-pages.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Single HTML](https://img.shields.io/badge/distribution-single%20HTML-0ea5e9)](https://ttomohisa.github.io/htmlapps-arrow-viewer/)
@@ -40,10 +38,10 @@ Just [open the demo](https://ttomohisa.github.io/htmlapps-arrow-viewer/). No ins
 
 ### Use the standalone HTML
 
-1. Download [`dist/index.html`](https://github.com/ttomohisa/htmlapps-arrow-viewer/blob/main/dist/index.html) from this repository.
-2. Open it directly in a current Chromium-based browser, Firefox, or Safari.
+1. Download an HTML file from the [latest GitHub Release](https://github.com/ttomohisa/htmlapps-arrow-viewer/releases/latest). Choose the regular HTML or the smaller `.self-extract.html` file, which expands in your browser.
+2. Open the saved file directly in a current Chromium-based browser, Firefox or Safari. You can work offline.
 
-The repository also includes `dist/index.self-extract.html`, a self-extracting single-HTML variant that restores the readable standalone HTML in the browser before the app starts.
+For the version on `main`, open [`arrow-viewer.html`](arrow-viewer.html) at the repository root and choose **Download raw file**. The `dist/` files are generated when you build locally.
 
 ### Build it locally
 
@@ -60,14 +58,23 @@ Python, Node.js, and a local web server are not required. The builder uses Windo
 2. Review detected format, row count, record batches, dictionaries, and metadata.
 3. Inspect schema as Tree or Raw JSON.
 4. Browse records with paging controls. Only record batches needed for the current page are read.
-5. Switch between Table and Record views and inspect full nested values in Cell Inspector. Activate a Table column header to cycle its sort; use Clear sort in either view to restore source order. Page or page-size changes reset sorting.
-6. Wait for the current page to finish loading, then copy or save CSV. Export is unavailable during reads and after a read failure. A successfully loaded empty page exports headers.
+5. Switch between Table and Record views. Italic `null` marks a missing value. Open a cell to see its full contents. Activate a Table column header to cycle its sort. Use **Clear sort** in either view to restore source order. Changing the page or page size resets sorting.
+6. In Table, open **Columns** and keep at least one column selected. You can hide the sorted column while leaving another visible.
+7. Once the page loads, copy or save its visible columns as CSV. Export is disabled during reads, after a read failure or when the file has no columns. A zero-row page with columns exports the headers.
+
+### File controls and keyboard navigation
+
+- On phones (up to 620 CSS pixels wide), select a file and tap **Close**. Focus returns to the selector or, after the last file, to **Choose files**. Closing a file discards its view settings and leaves the original file unchanged.
+- On desktop, Tab reaches the file name and close button separately. Focus stays in the file list when you switch or close a file while others remain open.
+- Tab into metadata, record batches, the Raw schema, expanded records or cell contents. Use the arrow keys, Page Up, Page Down, Home and End to scroll. When only horizontal scrolling is available, Page Up, Page Down, Home and End move left and right.
+- The table body has one Tab stop. Move between cells with the arrow keys, Home or End. Press Enter for details and Tab to leave the table.
+- Use **EN** or **JA** to switch languages. Accessible names, read errors and visible CSV notifications follow the selected language.
 
 ## Automatic GitHub Releases
 
 After a PR with a new `app.config.json` version is merged into `main`, `.github/workflows/release.yml` verifies the standalone build, creates an annotated `vMAJOR.MINOR.PATCH` tag, and publishes a GitHub Release with the readable and self-extracting HTML files attached. Published versions are not recreated; a tag pointing to another commit is never moved. If the workflow fails after the tag was created, re-run it on `main` after fixing the cause.
 
-GitHub Actions requires `contents: write` for this workflow. GitHub Pages deployment remains a separate workflow. The phone layout (620px or narrower) hides the hero local-processing badge; the privacy details remain available in Help.
+GitHub Actions requires `contents: write` for this workflow. GitHub Pages deployment remains a separate workflow.
 
 ## Publish with GitHub Pages
 
@@ -91,6 +98,7 @@ Each push to `main` runs the repository checks, rebuilds the standalone files, a
 ├─ build-standalone.bat          # Windows build entry point
 ├─ build-standalone.ps1          # Standalone HTML builder
 ├─ scripts/check-repository.ps1  # Repository/build verification
+├─ arrow-viewer.html             # Checked-in standalone download
 ├─ dist/index.html               # Readable single-HTML artifact
 ├─ dist/index.self-extract.html  # Self-extracting single-HTML artifact
 └─ .github/workflows/
@@ -116,7 +124,7 @@ The build/verification flow checks the dependency lock, generates the standalone
 
 The generated standalone HTML includes a Content Security Policy with `connect-src 'none'`. Selected files are read through browser file APIs and stay on the device. The app does not require analytics, telemetry, an external API, or a runtime CDN.
 
-The GitHub Pages version requires one initial request to load the HTML. After that, the files you select are processed locally by the app. For use with the network completely disconnected, open `dist/index.html` directly.
+GitHub Pages delivers the initial HTML. After that, the files you select are processed locally. To work completely offline, open the downloaded HTML directly. At widths up to 820 CSS pixels, the **Fully local processing** badge and footer are hidden. Privacy details and version information remain in Help.
 
 Apache Arrow is an Apache Software Foundation project. This viewer implements parts of the public Apache Arrow IPC specification and is not affiliated with or endorsed by the Apache Software Foundation.
 
@@ -128,7 +136,7 @@ Decimal columns sort by their exact numeric values without rounding; displayed a
 
 - Read-only: Arrow IPC files are not edited or rewritten.
 - Feather is not advertised as a supported input format.
-- IPC body buffers compressed with LZ4 / ZSTD are reported as unsupported in v1.0.3.
+- The viewer cannot decode IPC body buffers compressed with LZ4 or ZSTD.
 - CSV export covers the successfully loaded current page, preserving visible columns and sorting. It does not cover the whole file. Repeated column names use numbered labels in the preview and CSV.
 - Sorting compares complete values, including binary bytes beyond the compact preview. Nulls stay last in either direction, and equal values keep their source order. Sorting reads no additional batches.
 - CSV, Cell Inspector/copy, and expanded records include all binary bytes as space-separated hexadecimal, including nested values. Table previews and record summaries remain abbreviated.
@@ -137,7 +145,7 @@ Decimal columns sort by their exact numeric values without rounding; displayed a
 
 ## Dependencies
 
-Arrow Viewer v1.0.3 does not bundle third-party runtime JavaScript libraries.
+Arrow Viewer does not bundle third-party runtime JavaScript libraries.
 
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for format/project notices.
 
@@ -154,11 +162,3 @@ Licensed under the [MIT License](LICENSE).
 ## Version and licensing
 
 In Help, open **About this app** for the version, UTC build time, full app license and source address. This works even in a saved HTML file with no connection. **Copy version info** copies only public build details. Input and filenames stay out of the clipboard.
-
-## v1.0.4
-
-Use one keyboard stop for the file picker and one for the data area. Move between cells with the arrow keys, Home or End, open details with Enter, and leave the table with Tab.
-
-## v1.0.5
-
-Use Tab to reach the file name and its close button separately. Focus stays in the file list when you switch files or close one of several files. You can also focus the file details table and scroll with the arrow keys.

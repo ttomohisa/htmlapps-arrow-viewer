@@ -1,7 +1,5 @@
 # Arrow Viewer
 
-ヘッダーの言語切り替えは EN / JA で統一し、切り替え先とヘルプの説明は表示言語に合わせます。バージョンは vMAJOR.MINOR.PATCH 形式で、バッジは「完全ローカル処理」/「Fully local processing」のままです。
-
 [![GitHub Pages](https://github.com/ttomohisa/htmlapps-arrow-viewer/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/ttomohisa/htmlapps-arrow-viewer/actions/workflows/deploy-pages.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Single HTML](https://img.shields.io/badge/distribution-single%20HTML-0ea5e9)](https://ttomohisa.github.io/htmlapps-arrow-viewer/)
@@ -40,10 +38,10 @@ GitHub Pagesから最初のHTMLを読み込んだ後、選択したファイル�
 
 ### 単一HTMLをダウンロードして使う
 
-1. リポジトリから [`dist/index.html`](https://github.com/ttomohisa/htmlapps-arrow-viewer/blob/main/dist/index.html) をダウンロードします。
-2. 最新のChromiumベースブラウザ、Firefox、Safariで直接開きます。
+1. [最新の GitHub Release](https://github.com/ttomohisa/htmlapps-arrow-viewer/releases/latest) から、通常版の HTML または容量の小さい自己展開版（`.self-extract.html`）をダウンロードします。自己展開版はブラウザ内で展開されます。
+2. 保存したファイルを最新の Chromium ベースのブラウザ、Firefox、Safari で直接開きます。オフラインでも利用できます。
 
-`dist/index.self-extract.html` も収録しています。こちらはブラウザ内で可読版HTMLを復元してから起動するSelf-extract版です。
+`main` の版を使う場合は、リポジトリ直下の [`arrow-viewer.html`](arrow-viewer.html) を開き、**Download raw file** を選びます。`dist/` 内の HTML はローカルでビルドすると生成されます。
 
 ### ローカルでビルドする
 
@@ -60,14 +58,23 @@ Python、Node.js、ローカルWebサーバーは不要です。Windows PowerShe
 2. 判定された形式、行数、Record Batch、Dictionary、Metadataを確認します。
 3. SchemaをTree / Rawで確認します。
 4. ページ操作でレコードを確認します。現在ページに必要なRecord Batchだけ読み込みます。
-5. Table / Recordを切り替え、ネスト値はCell Inspectorで確認します。Tableの列見出しで並べ替えを切り替え、どちらの表示でも「並べ替えを解除」で元の順序へ戻せます。ページや1ページの行数を変更すると並べ替えは解除されます。
-6. 現在ページの読み込み完了後にCSVをコピーまたは保存します。読み込み中や失敗時は出力できません。正常に読み込んだ0行のページはヘッダーを出力します。
+5. Table / Record を切り替えてデータを確認します。斜体の `null` は値がないことを示します。セルを開くと内容をすべて確認できます。Table の列見出しで並べ替えを切り替え、どちらの表示でも「並べ替えを解除」で元の順序に戻せます。ページや1ページの行数を変えると並べ替えは解除されます。
+6. Table の「列」で表示する列を1つ以上選びます。ほかに表示列があれば、並べ替え中の列も隠せます。
+7. 現在ページの読み込みが完了したら、表示列を CSV としてコピーまたは保存できます。読み込み中、読み込み失敗時、列がない場合は出力できません。列があり、行数が0の場合はヘッダーを出力します。
+
+### ファイルを閉じる方法とキーボード操作
+
+- スマホ（画面幅620px以下）では一覧からファイルを選んで「閉じる」をタップします。閉じた後は一覧に、最後の1件を閉じた後は「ファイルを選択」にフォーカスが戻ります。閉じたファイルの表示設定は失われますが、元のファイルは変更されません。
+- PC では Tab でファイル名と閉じるボタンに順に移動できます。切り替え後や、ほかにファイルが残っている状態で1件閉じた後も、一覧から操作を続けられます。
+- メタデータ、レコードバッチ、Raw スキーマ、展開したレコード、セルの内容は、Tab で選ぶと矢印キーや Page Up / Page Down、Home / End でスクロールできます。横にだけはみ出す場合は Page Up / Page Down、Home / End で左右に移動できます。
+- データ表の本体では Tab が止まるのは1か所です。矢印キーや Home / End でセルを移動し、Enter で詳細を開き、Tab で表を抜けます。
+- ヘッダーの **EN** / **JA** で言語を切り替えると、読み上げ用のラベル、読み込みエラー、表示中の CSV の通知も切り替わります。
 
 ## マージ後のタグ・GitHub Release自動作成
 
 新しいバージョンを記載した `app.config.json` を含むPRを `main` にマージすると、`.github/workflows/release.yml` が単一HTMLをビルド・検証し、`vMAJOR.MINOR.PATCH` 形式の注釈付きタグとGitHub Releaseを作成します。可読版と自己展開版のHTMLを添付します。公開済みバージョンは重複作成せず、別のコミットを指す既存タグは移動しません。タグ作成後に失敗した場合は、原因を修正して `main` でワークフローを再実行できます。
 
-このワークフローはGitHub Actionsの `contents: write` 権限を使います。GitHub Pagesのデプロイは別のワークフローです。スマホ表示（幅620px以下）ではヒーローの「完全ローカル処理」バッジを非表示にしますが、ヘルプのプライバシー説明は残します。
+このワークフローはGitHub Actionsの `contents: write` 権限を使います。GitHub Pagesのデプロイは別のワークフローです。
 
 ## GitHub Pagesで公開する
 
@@ -91,6 +98,7 @@ Python、Node.js、ローカルWebサーバーは不要です。Windows PowerShe
 ├─ build-standalone.bat          # Windows用ビルド入口
 ├─ build-standalone.ps1          # 単一HTMLビルダー
 ├─ scripts/check-repository.ps1  # リポジトリ／ビルド検査
+├─ arrow-viewer.html             # リポジトリ直下の配布用HTML
 ├─ dist/index.html               # 可読版の単一HTML
 ├─ dist/index.self-extract.html  # Self-extract版の単一HTML
 └─ .github/workflows/
@@ -116,7 +124,7 @@ powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\scripts\check-
 
 生成された単一HTMLには `connect-src 'none'` を含むContent Security Policyがあります。選択したファイルはブラウザのFile APIで読み込まれ、端末内に留まります。アプリはAnalytics、Telemetry、外部API、実行時CDNを必要としません。
 
-GitHub Pages版では最初のHTML配信だけ通信が発生します。その後、選択したファイルはアプリ内でローカル処理されます。ネットワークを完全に切って使う場合は `dist/index.html` を直接開いてください。
+GitHub Pages 版では、最初の HTML を読み込んだ後は選択したファイルを端末内で処理します。オフラインで使う場合はダウンロードした HTML を直接開いてください。画面幅820px以下では「完全ローカル処理」バッジとフッターを非表示にします。プライバシーの説明とバージョン情報はヘルプで確認できます。
 
 Apache ArrowはApache Software Foundationのプロジェクトです。本ツールは公開されているApache Arrow IPC仕様の一部を実装する独立したツールで、Apache Software Foundationの公式ツールではありません。
 
@@ -126,7 +134,7 @@ Decimal列は丸めず正確な数値順に並べ替えます。表示値とCSV�
 
 - 閲覧専用です。Arrow IPCファイルを編集・再生成する機能はありません。
 - Featherは正式対応形式として案内していません。
-- LZ4 / ZSTDで圧縮されたIPC Body Bufferはv1.0.3でも未対応として扱います。
+- LZ4 / ZSTD で圧縮された IPC Body Buffer は読み込めません。
 - CSV保存は正常に読み込んだ現在ページが対象で、表示列とソート順を保持します。ファイル全体の出力には対応しません。同名列はプレビューとCSVの列名に番号を付けて区別します。
 - 並べ替えでは、省略表示の先にあるバイナリも含めて完全な値を比較します。nullは昇順・降順とも末尾になり、同じ値は元の順序を保ちます。追加のバッチ読み込みは発生しません。
 - CSV、セルの内容／コピー、展開したレコードでは、ネスト内も含めたバイナリ値の全バイトを空白区切りの16進数で表示します。表やレコード見出しのプレビューは省略表示のままです。
@@ -135,7 +143,7 @@ Decimal列は丸めず正確な数値順に並べ替えます。表示値とCSV�
 
 ## 依存関係
 
-Arrow Viewer v1.0.3 は、実行時のサードパーティJavaScriptライブラリを同梱していません。
+Arrow Viewer は、実行時のサードパーティ JavaScript ライブラリを同梱していません。
 
 形式・プロジェクトに関する補足は [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) を確認してください。
 
@@ -154,11 +162,3 @@ Copyright © 2026 ttomohisa
 ## バージョンとライセンス
 
 ヘルプの「アプリ情報」で、このファイルの版、生成日時（UTC）、本体のライセンス全文とソースコードの入手先を確認できます。画面幅が820px以下のときも同じ場所から開けます。「バージョン情報をコピー」に含まれるのは公開ビルド情報だけです。入力内容やファイル名は含みません。
-
-## v1.0.4
-
-ファイル選択を1つのボタンにまとめました。表はTabで出入りし、矢印・Home・Endで移動、Enterで詳細を確認できます。
-
-## v1.0.5
-
-ファイル名と閉じるボタンを分け、キーボードでファイルを切り替えたり閉じたりした後も操作を続けられるようにしました。ファイル情報の表はTabキーで選び、矢印キーでスクロールできます。

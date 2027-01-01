@@ -58,6 +58,21 @@ for (const artifact of artifactPaths.length ? artifactPaths : [path.join(root, '
       const help=h.get(helpId);assert.equal(help.getAttribute('aria-label'),translations[lang].helpTitle);
       assert.equal(help.title,translations[lang].helpTitle);
     });
+    test(`${artifact}: ${lang} accessible names follow the language switch`, () => {
+      const h = harness();
+      h.switchTo(lang === 'ja' ? 'en' : 'ja');
+      h.switchTo(lang);
+      const ja = lang === 'ja';
+      for (const id of ['fileManager', 'fileSelect']) {
+        assert.equal(h.get(id).getAttribute('aria-label'), ja ? '開いているファイル' : 'Open files');
+      }
+      assert.equal(h.get('pageJump').getAttribute('aria-label'), ja ? 'ページ番号' : 'Page number');
+      assert.equal(h.get('mobileBottomBar').getAttribute('aria-label'), ja ? 'セクション' : 'Sections');
+      const switches = h.nodes.filter(node => node.attrs.class === 'view-switch');
+      assert.deepEqual(switches.map(node => node.attrs.role), ['group', 'group']);
+      assert.deepEqual(switches.map(node => node.attrs['aria-label']),
+        ja ? ['スキーマの表示形式', 'データの表示形式'] : ['Schema view', 'View mode']);
+    });
   }
   test(`${artifact}: repeated language updates preserve data, paging and search state`,()=>{
     const h=harness(),before=JSON.stringify({...h.state,language:undefined});
