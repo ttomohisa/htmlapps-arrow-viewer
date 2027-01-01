@@ -23,6 +23,7 @@ function harness() {
       classList: { add(c) { classes.add(c); }, remove(c) { classes.delete(c); }, toggle(c, flag) { if (flag ?? !classes.has(c)) classes.add(c); else classes.delete(c); }, contains(c) { return classes.has(c); } },
       addEventListener(type, fn) { this.listeners[type] = fn; }, setAttribute(name, value) { this.attributes[name] = String(value); },
       focus() { document.activeElement = this; },
+      closest() { return null; },
       querySelector(selector) { const index = selector.match(/^\[data-sort-index="(\d+)"\]$/)?.[1]; return this.children.find(child => child.dataset?.sortIndex === index) || this.children.map(child => child.querySelector?.(selector)).find(Boolean) || null; },
       append(...children) { this.children.push(...children); }, replaceChildren(...children) { this.children = children; },
       click() { if (this.tag === 'a') downloads.push({ name: this.download, url: this.href }); },
@@ -30,7 +31,16 @@ function harness() {
       getBoundingClientRect() { return { left: 0, top: 0, right: 100, bottom: 100 }; }, remove() {}, select() {}
     };
   }
-  const document = { body: element('body'), documentElement: {}, querySelector(s) { if (!elements.has(s)) elements.set(s, element(s)); return elements.get(s); }, querySelectorAll() { return []; }, createElement: element, addEventListener() {} };
+  const document = {
+    body: element('body'), documentElement: {},
+    querySelector(s) { if (!elements.has(s)) elements.set(s, element(s)); return elements.get(s); },
+    querySelectorAll(s) {
+      if (s === '#columnsList input') return this.querySelector('#columnsList').children.map(label => label.children[0]);
+      if (s === '[data-i18n]') return [...elements.values()].filter(el => el.dataset.i18n);
+      return [];
+    },
+    createElement: element, addEventListener() {}
+  };
   const context = { console, document, window: { addEventListener() {}, scrollTo() {} }, navigator: { language: 'en', clipboard: { writeText(text) { writes.push(text); if (clipboardDeferred) { const d = deferred(); pendingClipboard.push(d); return d.promise; } return Promise.resolve(); } } }, localStorage: { getItem() { return null; }, setItem() {} }, TextDecoder, TextEncoder, Uint8Array, ArrayBuffer, DataView, Map, Set, Date, Blob, URL: { createObjectURL(blob) { downloads.push({ blob }); return 'blob:synthetic'; }, revokeObjectURL() {} }, setTimeout(callback, delay) { if (delay === 0) queueMicrotask(callback); return 1; }, clearTimeout() {}, APP_CONFIG: { slug: 'arrow-viewer', name: 'Arrow Viewer', nameJa: 'Arrow Viewer', version: '1.0.0' } };
   vm.createContext(context);
   const begin = html.indexOf('      const $=s=>'), end = html.indexOf('    })();', begin);
@@ -272,8 +282,16 @@ test('native sortable headers expose direction, cycle three states, and restore 
 });
 test('clear-sort remains available in Record view and with a hidden sorted field', () => {
   const h = harness(), f = loadedValues(h, [2, 1]);
-  headerButton(h).listeners.click(); f.state.hiddenFields.add(0); h.api.renderData(f.state);
-  assert.equal(tableHeaders(h).length, 1);
+  f.state.fields.push({ index: 1, name: 'label' });
+  for (const row of f.state.rows) row.value.label = 'row ' + row.recordNumber;
+  headerButton(h).listeners.click();
+  h.click('#columnsButton');
+  h.document.querySelectorAll('#columnsList input')[0].checked = false;
+  h.get('#columnsList').listeners.change();
+  h.click('#applyColumnsButton');
+  assert.equal(tableHeaders(h).length, 2);
+  assert.equal(headerButton(h).textContent, 'label');
+  assert.equal(h.api.buildCurrentCsv(f.state), '__record,label\r\n2,row 2\r\n1,row 1');
   assert.equal(h.get('#sortSummary').textContent, 'Current page: value · ascending (hidden column)');
   assert.equal(h.get('#clearSortButton').disabled, false);
   h.click('#recordModeButton');
@@ -283,6 +301,44 @@ test('clear-sort remains available in Record view and with a hidden sorted field
   assert.equal(f.state.sort, null); assert.deepEqual(csvOrder(h, f.state), [1, 2]);
   assert.equal(h.get('#sortSummary').textContent, 'Current page: source order');
   assert.equal(f.reads.length, 0);
+});
+test('column selection needs at least one field and Show all restores Done', async () => {
+  const h = harness(), f = loadedValues(h, [7]);
+  h.click('#columnsButton');
+  const input = h.document.querySelectorAll('#columnsList input')[0];
+  input.checked = false;
+  h.get('#columnsList').listeners.change();
+  assert.equal(h.get('#applyColumnsButton').disabled, true);
+  assert.equal(h.get('#columnError').hidden, false);
+  h.click('#applyColumnsButton'); // A direct callback must also reject the empty selection.
+  assert.equal(h.get('#columnsDialog').open, true);
+  assert.equal(f.state.hiddenFields.size, 0);
+  h.click('#showAllColumnsButton');
+  assert.equal(input.checked, true);
+  assert.equal(h.get('#applyColumnsButton').disabled, false);
+  assert.equal(h.get('#columnError').hidden, true);
+  h.click('#applyColumnsButton');
+  assert.equal(h.get('#columnsDialog').open, false);
+  assertDisabled(h, false);
+  await h.click('#copyCsvButton');
+  assert.equal(h.writes.at(-1), '__record,value\r\n1,7');
+});
+test('no visible data fields means no number-only table, CSV or success notice', async () => {
+  const h = harness(), f = loadedValues(h, [2, 1]);
+  f.state.hiddenFields.add(0);
+  h.api.renderData(f.state);
+  assert.equal(h.get('#dataTableWrap').children[0].textContent, 'No columns to display.');
+  assert.equal(h.api.buildCurrentCsv(f.state), '');
+  assertDisabled(h, true);
+  await noExports(h);
+  f.state.fields = [];
+  f.state.hiddenFields.clear();
+  h.api.renderData(f.state);
+  assert.equal(h.get('#columnsButton').disabled, true);
+  h.click('#recordModeButton');
+  assertDisabled(h, true);
+  await noExports(h);
+  assert.equal(h.get('#appToastMessage').textContent, '');
 });
 test('sort controls and next-action labels update between English and Japanese without changing sort', () => {
   const h = harness(), f = loadedValues(h, [2, 1]); headerButton(h).listeners.click();
@@ -652,4 +708,103 @@ test('IPC framing rejects truncated body even if missing bytes fit inside alignm
   } };
   h.api.setMessageParser(() => ({ bodyLength: 8 }));
   await assert.rejects(h.api.readFrame(file, 0), /Truncated Arrow IPC message body/);
+});
+
+test('the phone close action targets the selected file and returns focus to a visible control', () => {
+  const h = harness(), first = loadedValues(h, [7], 'first.arrow'), second = loadedValues(h, [8], 'second.arrow');
+  h.get('#fileSelect').listeners.change({ target: { value: first.state.id } });
+  assert.equal(h.get('#closeFileButton').attributes['aria-label'], 'Close first.arrow');
+  h.click('#languageButton');
+  assert.equal(h.get('#closeFileButton').attributes['aria-label'], '閉じる first.arrow');
+  h.click('#closeFileButton');
+  assert.equal(h.api.state.activeId, second.state.id);
+  assert.equal(h.document.activeElement, h.get('#fileSelect'));
+  assert.equal(h.get('#closeFileButton').attributes['aria-label'], '閉じる second.arrow');
+  assert.equal(h.api.buildCurrentCsv(second.state), '__record,value\r\n1,8');
+  h.click('#closeFileButton');
+  assert.equal(h.document.activeElement, h.get('#chooseButton'));
+  assert.equal(h.api.state.files.length, 0);
+  assertDisabled(h, true);
+});
+
+test('a bad IPC file and a loaded neighbor keep independent, translatable status', async () => {
+  const h = harness();
+  const valid = new File([fs.readFileSync(path.join(__dirname, 'fixtures/generated_decimal.arrow'))], 'ok.arrow');
+  await h.get('#fileInput').listeners.change({ target: { files: [new File(['not arrow'], 'bad.arrow'), valid] } });
+  const [bad, good] = h.api.state.files;
+  const status = h.get('#statusBanner');
+  assert.match(status.textContent, /metadata length/);
+  h.click('#languageButton');
+  assert.match(status.textContent, /メタデータの長さ/);
+  assert.doesNotMatch(status.textContent, /metadata|unexpectedly/);
+  h.api.activateFile(good.id);
+  assert.equal(status.textContent, '読み込みが完了しました。');
+  assertDisabled(h, false);
+  h.api.activateFile(bad.id);
+  assertDisabled(h, true);
+  h.click('#languageButton');
+  assert.match(status.textContent, /metadata length/);
+  const empty = h.mount(h.api.buildFileState(new File([], 'empty.ipc')));
+  await h.api.inspectFile(empty);
+  assert.match(status.textContent, /file is empty/);
+  h.click('#languageButton');
+  assert.match(status.textContent, /ファイルが空/);
+});
+
+test('localized read failures retain codec details and keep unknown diagnostics out of Japanese', async () => {
+  const h = harness(), f = h.fixture();
+  const batch = f.state.header.batches[0];
+  batch.batch.compression = { codec: 1 };
+  batch.batch.buffers[1].length = 8;
+  const read = await h.start(f, 1);
+  read.read.resolve(new ArrayBuffer(8));
+  await read.promise;
+  const status = h.get('#statusBanner');
+  assert.match(status.textContent, /compressed with ZSTD/);
+  h.click('#languageButton');
+  assert.match(status.textContent, /ZSTDで圧縮/);
+  assertDisabled(h, true);
+  const retry = await h.start(f, 1);
+  retry.read.reject(new Error('Unexpected browser error'));
+  await retry.promise;
+  assert.equal(status.textContent, 'データを読み込めませんでした。');
+});
+
+test('a visible CSV toast changes languages without repeating the export', async () => {
+  const h = harness();
+  loadedValues(h, [9]);
+  h.click('#languageButton');
+  h.click('#downloadCsvButton');
+  const message = h.get('#appToastMessage');
+  assert.equal(message.textContent, 'CSVを保存しました。');
+  const downloads = h.downloads.length;
+  h.click('#languageButton');
+  assert.equal(h.get('#appToast').classList.contains('show'), true);
+  assert.equal(message.textContent, 'CSV saved.');
+  assert.equal(h.downloads.length, downloads);
+  await h.click('#copyCsvButton');
+  h.click('#languageButton');
+  assert.equal(message.textContent, 'CSVをコピーしました。');
+  assert.equal(h.writes.length, 1);
+});
+
+test('Table and Record distinguish null from quoted text without changing JSON or CSV', () => {
+  const h = harness(), values = [null, 'null', { null: ['"null"', '<b>null</b>', '\\', null] }];
+  const f = loadedValues(h, values);
+  const csv = h.api.buildCurrentCsv(f.state);
+  const rows = h.get('#dataTableWrap').children[0].children[1].children;
+  assert.equal(rows[0].children[1].children[0].className, 'null-badge');
+  assert.equal(rows[1].children[1].children.length, 0);
+  h.click('#recordModeButton');
+  for (const [i, card] of h.get('#recordList').children.entries()) {
+    const [summary, pre] = card.children;
+    for (const part of [summary.children[1], pre]) {
+      assert.equal(part.children.filter(item => item.className === 'null-badge').length, i === 1 ? 0 : 1);
+    }
+    const text = pre.children.map(item => typeof item === 'string' ? item : item.textContent).join('');
+    assert.equal(text, JSON.stringify({ value: values[i] }, null, 2));
+    assert.equal(pre.tabIndex, 0);
+    assert.equal(pre.attributes['aria-labelledby'], summary.children[0].id);
+  }
+  assert.equal(h.api.buildCurrentCsv(f.state), csv);
 });

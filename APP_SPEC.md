@@ -1,14 +1,24 @@
 # Arrow Viewer — App Specification
 
+Version: v1.0.6
+
+## File controls, keyboard scrolling and feedback
+
+- At 620 CSS pixels or less, show the file selector, a button to close the selected file and Add. After closing a file, focus the selector if any files remain. On desktop, keep the file name and close button as separate Tab stops and preserve focus in the file list. Closing the last file always restores focus to the file picker.
+- Allow keyboard users to focus and scroll metadata, record batches, Raw schema, expanded records and long cell values. Name each region, show a visible focus indicator and support arrows, Page Up/Down, Home and End. If only horizontal scrolling is possible, Page Up/Down and Home/End operate horizontally.
+- Keep focused regions clear of the sticky header and mobile navigation. Respect reduced motion when changing mobile sections. Use one Tab stop for the file picker and one for the table body. Move between cells with the arrow keys, Home or End, open details with Enter, and leave the table with Tab.
+- In Table and Record views, use muted italic text for null values. Preserve literal strings, JSON, copied values and CSV output.
+- Switching between Japanese and English updates accessible names, read errors and visible notifications. Use localized explanations for common read failures. Keep parser diagnostics out of the Japanese UI.
+- Require at least one visible column to apply a column selection. Allow hiding a sorted column while another remains visible. Disable and guard both CSV actions when no data columns are available. A successfully loaded zero-row page with columns still exports its headers.
+- Offer `arrow-viewer.html` at the repository root and both HTML variants in GitHub Releases. The normal build generates the files under `dist/` and synchronizes the root download.
+
 ## Final Help version information
 
 - Share one version between the desktop footer and About this app. Keep the local-processing wording and the data and export behavior unchanged.
 
-Version: v1.0.3
+## Responsive layout and release automation
 
-## v1.0.3 interface and release automation
-
-- Hide the local-processing badge in phone layout (up to 620 CSS px). Keep the privacy explanation in Help and the desktop badge unchanged.
+- Hide the local-processing badge and footer at widths up to 820 CSS pixels. Keep the privacy explanation in Help at all widths. Mobile navigation and the file selector use the 620 CSS pixel breakpoint.
 - Merging a PR to `main` triggers the GitHub Release workflow. It validates standalone HTML, creates the `v<app.config.json version>` annotated tag when absent, and publishes a GitHub Release with both readable and self-extracting HTML assets.
 - If a published Release for the same version exists, skip without replacing it. If that tag exists at a different commit with no Release, stop instead of moving the tag. A failed publishing attempt can be retried via workflow dispatch on `main`.
 
@@ -49,7 +59,7 @@ Open Apache Arrow IPC File / Stream inputs locally and inspect their schema, met
 - Compare complete binary/nested values rather than abbreviated previews. Prepare each comparison key once per sort, preserve exact primitive Number/BigInt comparisons, keep nulls last in both directions, and keep ties in source order.
 - Sorting is page-local and per file. Page/page-size changes clear it; switching views, hiding columns, changing language, and returning to a loaded tab preserve it. Stale header callbacks cannot sort a newer page or another file.
 - Decode common primitive values, timestamps, List / Struct nested values, and dictionary-encoded fields used by the included fixtures.
-- Copy or save only the successfully loaded current page as CSV. Disable and guard both actions while the selected page is unread, loading, or failed; a successful empty page may export headers.
+- Copy or save only the successfully loaded current page as CSV. Disable and guard both actions while the selected page is unread, loading, failed or has no visible columns.
 - A newer page/page-size read owns rows, loading, errors, and export readiness. Discard older completions and prevent closed files from committing inspection, page, dictionary, or batch-cache results.
 - Preserve successfully loaded background tabs, per-file filenames, visible-column order, and current-page sorting.
 - Copy schema only when that file has a parsed header, even if its row read is still pending or has failed.
@@ -89,7 +99,7 @@ Runtime network access is blocked by CSP (`connect-src 'none'`). Selected files 
 
 - Help, Cell Inspector, and visible-column dialogs use a bounded viewport height with a fixed header and independently scrolling body.
 - Narrow screens retain the safe-area-aware bottom sheet; the body fits below the header without a second outer scrollbar.
-- Background scrolling is locked while a modal is open. Native Close, Escape, backdrop dismissal, and focus behavior remain intact.
+- Background scrolling is locked while a modal is open. Native Close, Escape, backdrop dismissal, and focus behavior remain intact. Keyboard activation of a control inside the dialog must never trigger backdrop dismissal.
 
 ## Offline application information
 
@@ -98,11 +108,3 @@ Runtime network access is blocked by CSP (`connect-src 'none'`). Selected files 
 - Copy only the public app name, version, build time, variant and source revision when available. If clipboard access fails, offer the same text for manual copying. Never read the clipboard or include file paths or user input in this operation.
 - Test both languages with a keyboard, a narrow viewport and a clean offline browser. Verify the last line of the license is reachable, Escape closes Help and keyboard focus returns to the trigger.
 - Keep `src/app-info.json` aligned with `LICENSE`, the repository configuration and the actual distributed components. The builder reads these files locally through `scripts/expand-app-info.ps1`. Review the original attribution, license, notice, applicable source and distribution terms before changing a component or its recorded digest. Bundled text hashes use UTF-8 without BOM, trimmed and with LF line endings.
-
-## v1.0.4 — Interaction requirements
-
-Use one keyboard stop for the file picker and one for the data area. Move between cells with the arrow keys, Home or End, open details with Enter, and leave the table with Tab.
-
-## v1.0.5 — Interaction requirements
-
-Use Tab to reach the file name and its close button separately. Focus stays in the file list when you switch files or close one of several files. You can also focus the file details table and scroll with the arrow keys.

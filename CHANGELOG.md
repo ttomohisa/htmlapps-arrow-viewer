@@ -1,15 +1,22 @@
 # Changelog
 
+## v1.0.6 - 2027-01-01
+
+- Close the selected file on phones and return focus to the file selector or the file picker.
+- Use the keyboard to scroll metadata, record batches, Raw schema, expanded records and long cell values. Keep focused content and CSV notifications clear of the mobile navigation bar.
+- Keep dialogs open when using the keyboard to expand app information or change column selections.
+- Distinguish missing values from the string `"null"` in Table and Record views with muted italic text.
+- Update accessible names, common read errors and active CSV notifications when switching between Japanese and English.
+- Require at least one visible column and prevent CSV copy or save when no data columns are available.
+- Correct the standalone download instructions and document the separate 620px and 820px layout breakpoints.
+
 ## v1.0.5 - 2026-12-27
 
 - Use Tab to reach the file name and its close button separately. Focus stays in the file list when you switch files or close one of several files. You can also focus the file details table and scroll with the arrow keys.
 
-## 1.0.4 - 2026-12-26
+## v1.0.4 - 2026-12-26
 
 - Use one keyboard stop for the file picker and one for the data area. Move between cells with the arrow keys, Home or End, open details with Enter, and leave the table with Tab.
-
-## Unreleased
-
 - Place the version and app license in the desktop footer. Make version details, source and the license available offline in Help on phones and desktops.
 - Add a version-only copy action with a manual fallback when clipboard access is denied.
 
